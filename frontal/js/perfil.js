@@ -1,7 +1,9 @@
 // Perfil: buscar juegos y guardarlos, las tres listas (colección, deseos y descartes) y el modo
 // "para mí". Lo guardado vive en MySQL; aquí se guarda una copia para pintar sin pedirla cada vez.
+// También da a las demás pantallas las piezas comunes de un juego: ficha() y botonesGuardar().
 
 import { api } from "./api.js";
+import * as rutas from "./rutas.js";
 import { $, avisar, avisarError, conBoton, el } from "./ui.js";
 
 const LISTAS = {
@@ -18,6 +20,7 @@ let guardados = new Map();   // bgg_id -> JuegoGuardado (copia de lo que hay en 
 let listaActiva = "coleccion";
 let resultados = [];         // última búsqueda
 let recomendaciones = null;  // última respuesta de "para mí"
+let desfasadas = true;       // las listas han cambiado desde que se pidió "para mí"
 let numeroBusqueda = 0;      // para descartar respuestas de búsquedas que ya no son la última
 
 /** Carga los juegos de la cuenta y pinta el perfil desde cero (al entrar o al cambiar de cuenta). */
@@ -26,20 +29,28 @@ export async function cargar() {
   guardados = new Map(juegos.map((j) => [j.bgg_id, j]));
   resultados = [];
   recomendaciones = null;
+  desfasadas = true;
   $("texto-busqueda").value = "";
   pintarTodo();
+}
+
+/** bgg_id de los juegos guardados en esas listas: idsEn("coleccion", "descarte"). */
+export function idsEn(...listas) {
+  return [...guardados.values()].filter((j) => listas.includes(j.lista)).map((j) => j.bgg_id);
 }
 
 // --------------------------------------------------------------------------- guardar y quitar
 async function guardar(bggId, lista, nota = null) {
   const juego = await api.put(`/cuenta/juegos/${bggId}`, nota === null ? { lista } : { lista, nota });
   guardados.set(bggId, juego);
+  desfasadas = true;
   pintarTodo();
 }
 
 async function quitar(bggId) {
   await api.borrar(`/cuenta/juegos/${bggId}`);
   guardados.delete(bggId);
+  desfasadas = true;
   pintarTodo();
 }
 
@@ -49,19 +60,24 @@ function anio(a) {
   return el("span", { className: "anio" }, a < 0 ? ` (${-a} a. C.)` : ` (${a})`);
 }
 
-/** Imagen, nombre (enlace a BGG) y año. `juego` es null si ya no está en el catálogo. */
+/** Portada, nombre y año; la portada y el nombre abren la ficha del juego (#/juego/13).
+ *  `juego` es null si ya no está en el catálogo. */
 export function ficha(juego, bggId) {
   if (!juego) {
     return el("div", { className: "ficha" }, el("div", { className: "sin-imagen" }),
-              el("span", { className: "nombre" }, `Juego ${bggId}`),
-              el("span", { className: "nota" }, " · ya no está en el catálogo"));
+              el("span", { className: "titulo" },
+                 el("span", { className: "nombre" }, `Juego ${bggId}`),
+                 el("span", { className: "nota" }, " (ya no está en el catálogo)")));
   }
+  const enlace = rutas.enlace("juego", juego.bgg_id);
   return el("div", { className: "ficha" },
-    juego.imagen_url ? el("img", { src: juego.imagen_url, alt: "", loading: "lazy" })
-                     : el("div", { className: "sin-imagen" }),
-    el("a", { className: "nombre", href: `https://boardgamegeek.com/boardgame/${juego.bgg_id}`,
-              target: "_blank", rel: "noopener" }, juego.nombre ?? `Juego ${juego.bgg_id}`),
-    anio(juego.anio));
+    // Para el teclado y el lector de pantalla basta con el enlace del nombre
+    el("a", { className: "portada", href: enlace, tabIndex: -1, "aria-hidden": "true" },
+       juego.imagen_url ? el("img", { src: juego.imagen_url, alt: "", loading: "lazy" })
+                        : el("div", { className: "sin-imagen" })),
+    el("span", { className: "titulo" },   // nombre y año juntos, para que el año siga al nombre
+       el("a", { className: "nombre", href: enlace }, juego.nombre ?? `Juego ${juego.bgg_id}`),
+       anio(juego.anio)));
 }
 
 /** Un botón por lista, salvo `menos`. `texto` es "guardar" (buscar y recomendaciones) o "mover"
@@ -72,8 +88,8 @@ function botonesListas(bggId, menos, texto) {
                    onclick: (ev) => conBoton(ev.currentTarget, () => guardar(bggId, lista)) }));
 }
 
-/** Botones para guardar un juego desde fuera del perfil (las fichas del chat). Al guardarlo, dicen
- *  en qué lista ha quedado y dejan moverlo a las otras. */
+/** Botones para guardar un juego desde fuera del perfil (chat, ficha, explorar). Dicen en qué
+ *  lista está y dejan moverlo a las otras. */
 export function botonesGuardar(bggId) {
   const caja = el("div", { className: "acciones" });
   const pintar = () => {
@@ -89,6 +105,12 @@ export function botonesGuardar(bggId) {
   };
   pintar();
   return caja;
+}
+
+/** Una recomendación en una lista de cajas: ficha, el "porque" (si hay) y los botones. */
+export function cajaRecomendacion(r, porque = null) {
+  return el("li", {}, ficha(r.juego), porque ? el("p", { className: "porque" }, porque) : null,
+            botonesGuardar(r.juego.bgg_id));
 }
 
 function selectorNota(guardado) {
@@ -162,12 +184,12 @@ function pintarRecomendaciones() {
        r.porque ? `Porque tienes ${r.porque.nombre}` : "De los más populares en BGG"),
     el("div", { className: "acciones" }, botonesListas(r.juego.bgg_id, null, "guardar")))));
 
-  const tieneColeccion = [...guardados.values()].some((j) => j.lista === "coleccion");
+  const tieneColeccion = idsEn("coleccion").length > 0;
   const ignorados = recomendaciones.ignorados.length;
   const textos = [];
   if (!tieneColeccion) textos.push("Tu colección está vacía, así que salen los más populares. Añade los juegos que tienes para que sean tuyas.");
   if (ignorados) textos.push(`${ignorados} ${ignorados === 1 ? "juego" : "juegos"} de tu colección no tienen valoraciones en los datos y no cuentan.`);
-  if (recomendaciones.recomendaciones.length && !visibles.length) textos.push("Ya has guardado todas: pide más.");
+  if (recomendaciones.recomendaciones.length && !visibles.length) textos.push("Ya las has guardado todas: pulsa «Actualizar» para ver otras.");
   const explicacion = $("explicacion-para-mi");
   explicacion.textContent = textos.join(" ");
   explicacion.hidden = textos.length === 0;
@@ -205,9 +227,16 @@ $("busqueda").addEventListener("submit", (ev) => {
 });
 
 // --------------------------------------------------------------------------- para mí
-$("boton-para-mi").addEventListener("click", (ev) =>
-  conBoton(ev.currentTarget, async () => {
-    avisar(null);
-    recomendaciones = await api.post("/cuenta/recomendaciones", { k: RECOMENDACIONES });
-    pintarRecomendaciones();
-  }));
+async function pedirParaMi() {
+  avisar(null);
+  recomendaciones = await api.post("/cuenta/recomendaciones", { k: RECOMENDACIONES });
+  desfasadas = false;
+  pintarRecomendaciones();
+}
+
+$("boton-para-mi").addEventListener("click", (ev) => conBoton(ev.currentTarget, pedirParaMi));
+
+// Al abrir "Para mí" se piden solas si aún no hay o si las listas han cambiado desde entonces
+rutas.alEntrar("para-mi", () => {
+  if (desfasadas) return conBoton($("boton-para-mi"), pedirParaMi);
+});

@@ -8,7 +8,11 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
   <link rel="preload" href="fuentes/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/pantallas.css">
+  <!-- app.js arranca la web; los demás son pantallas que se registran en rutas.js -->
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/ficha.js"></script>
+  <script type="module" src="js/explorar.js"></script>
 </head>
 <body>
   <p id="cargando" class="cargando">Cargando…</p>
@@ -132,7 +136,7 @@
           <h1 tabindex="-1">Para mí</h1>
           <p class="entradilla">Diez juegos elegidos a partir de tu colección. Los de tu lista de
             deseos y los descartes no cuentan y no salen.</p>
-          <button id="boton-para-mi" class="principal" type="button">Recomiéndame juegos</button>
+          <button id="boton-para-mi" class="secundario" type="button">Actualizar</button>
           <p id="explicacion-para-mi" class="nota" hidden></p>
           <ol id="recomendaciones" class="juegos cajas"></ol>
         </section>
@@ -172,11 +176,45 @@
           </form>
         </section>
 
-        <!-- ----------------------------------------------------------- explorar (bloque 2) -->
+        <!-- ----------------------------------------------------------- explorar (explorar.js) -->
         <section data-vista="explorar" hidden>
           <h1 tabindex="-1">Explorar</h1>
-          <p class="entradilla">Elige una mecánica o un tema y mira qué juegos hay.</p>
-          <p class="pendiente">Esta pantalla llega en el siguiente bloque.</p>
+          <p class="entradilla">Elige una mecánica, un tema o una categoría y mira qué juegos la
+            tienen.</p>
+
+          <!-- #/explorar: elegir una etiqueta -->
+          <div id="explorar-elegir">
+            <div id="explorar-tipos" class="pestanas" role="group" aria-label="Tipo de etiqueta"></div>
+            <input id="explorar-filtro" type="search" placeholder="Filtra por nombre"
+                   autocomplete="off" maxlength="60" aria-label="Filtrar las etiquetas por nombre">
+            <p class="nota">Los nombres vienen de BoardGameGeek y están en inglés. Al lado de cada
+              una, cuántos juegos la tienen.</p>
+            <ul id="explorar-etiquetas" class="chips"></ul>
+            <p id="explorar-sin-etiquetas" class="nota" hidden>Ninguna etiqueta de este tipo tiene
+              ese nombre.</p>
+            <button id="explorar-todas" class="secundario" type="button" hidden></button>
+          </div>
+
+          <!-- #/explorar/123: los juegos de una etiqueta -->
+          <div id="explorar-resultado" hidden>
+            <a class="boton secundario" href="#/explorar">Elegir otra etiqueta</a>
+            <p id="explorar-tipo" class="tipo-etiqueta"></p>
+            <h2 id="explorar-nombre"></h2>
+            <p id="explorar-cuantos" class="nota"></p>
+            <div id="explorar-orden" class="pestanas" role="group" aria-label="Orden"></div>
+            <p id="explorar-explicacion" class="nota"></p>
+            <ol id="explorar-juegos" class="juegos cajas"></ol>
+            <p id="explorar-vacio" class="nota" hidden>No hay juegos que recomendar con esta
+              etiqueta.</p>
+            <button id="explorar-mas" type="button" hidden>Ver más</button>
+          </div>
+        </section>
+
+        <!-- ----------------------------------------------------------- ficha de un juego (ficha.js) -->
+        <section data-vista="juego" hidden>
+          <button id="juego-volver" class="secundario volver" type="button" hidden>Volver</button>
+          <h1 id="juego-nombre" tabindex="-1">Cargando…</h1>
+          <div id="juego-contenido"></div>
         </section>
 
         <!-- ----------------------------------------------------------- mis juegos -->
