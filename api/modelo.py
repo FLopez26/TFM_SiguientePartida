@@ -22,16 +22,20 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 os.environ.setdefault("MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR", "false")   # sin barra al descargar
 
 import mlflow  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 from mlflow.exceptions import MlflowException  # noqa: E402
 from mlflow.models import Model  # noqa: E402
 from mlflow.pyfunc import PyFuncModel  # noqa: E402
 from mlflow.tracking import MlflowClient  # noqa: E402
+from scipy import sparse  # noqa: E402
 
 from api.config import ALIAS, NOMBRE_REGISTRO, Ajustes  # noqa: E402
 
 log = logging.getLogger("api.modelo")
+
+NOTA_POR_DEFECTO = 7.0   # la misma que ml/modelo_mlflow.py: si la persona no ha puesto notas
 
 
 @dataclass(frozen=True)
@@ -45,6 +49,45 @@ class Recomendador:
         """coleccion: bgg_id, nota (opcional) y excluir (opcional); ver ml/modelo_mlflow.py.
         Devuelve posicion, bgg_id, puntuacion y porque_bgg_id."""
         return self.modelo.predict(coleccion, params={"k": k})
+
+    # Para el grupo (api/grupo.py) hace falta lo que hay dentro del modelo: puntuar todos los
+    # juegos, también los del propio perfil, que recomendar() siempre quita. Se usa el
+    # recomendador de la librería que lleva dentro el modelo de MLflow (ml/modelo_mlflow.py)
+    def _matriz(self, perfiles: list[dict[int, float | None]]) -> sparse.csr_matrix:
+        """Una fila por perfil (bgg_id -> nota o None) y una columna por juego del modelo. Las
+        notas que faltan se rellenan como en ml/modelo_mlflow.py."""
+        interno = self.modelo.unwrap_python_model()
+        filas, columnas, notas = [], [], []
+        for i, perfil in enumerate(perfiles):
+            puestas = [n for n in perfil.values() if n is not None]
+            por_defecto = float(np.mean(puestas)) if puestas else NOTA_POR_DEFECTO
+            for bgg_id, nota in perfil.items():
+                if bgg_id in interno.posicion.index:
+                    filas.append(i)
+                    columnas.append(int(interno.posicion[bgg_id]))
+                    notas.append(por_defecto if nota is None else nota)
+        return sparse.csr_matrix((np.array(notas, dtype=np.float32), (filas, columnas)),
+                                 shape=(len(perfiles), len(interno.ids)))
+
+    def puntuar(self, perfiles: list[dict[int, float | None]]
+                ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Puntuación de cada juego del modelo para cada perfil, sin quitar nada. En el item-kNN
+        un juego no es vecino de sí mismo, así que un juego del perfil se puntúa solo con el
+        resto del perfil. Devuelve (bgg_id de cada columna, puntuaciones con una fila por
+        perfil, popularidad para desempatar)."""
+        interno = self.modelo.unwrap_python_model()
+        puntos = interno.modelo.puntuar(self._matriz(perfiles))
+        return interno.ids, puntos, interno.modelo.desempate_
+
+    def explicar(self, perfil: dict[int, float | None], juegos: list[int]) -> list[int | None]:
+        """Para cada juego, el del perfil que más aporta a su puntuación ("porque tienes X"), o
+        None si no aporta ninguno. Solo el item-kNN sabe explicarlo; con otro modelo, todo None."""
+        interno = self.modelo.unwrap_python_model()
+        if not juegos or not hasattr(interno.modelo, "explicar"):
+            return [None] * len(juegos)
+        columnas = interno.posicion[juegos].to_numpy()
+        mejores = interno.modelo.explicar(self._matriz([perfil]), columnas)
+        return [int(interno.ids[m]) if m >= 0 else None for m in mejores]
 
 
 def corregir_ruta_del_codigo(carpeta_modelo: str) -> bool:

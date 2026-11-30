@@ -18,7 +18,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
-from api import auth, bd, catalogo, chat, cuentas, modelo, recomendaciones
+from api import auth, bd, catalogo, chat, cuentas, grupo, modelo, recomendaciones
 from api.config import ALIAS, LOGS, NOMBRE_REGISTRO, Ajustes, leer_ajustes
 from siguiente_partida import configurar_logging
 
@@ -132,7 +132,7 @@ def crear_app(ajustes: Ajustes) -> FastAPI:
     app.include_router(sistema)
     app.include_router(catalogo.router)
     app.include_router(recomendaciones.router)
-    app.include_router(recomendaciones.router)
+    app.include_router(grupo.router)
     app.include_router(cuentas.router)
     app.include_router(chat.router)
     return app

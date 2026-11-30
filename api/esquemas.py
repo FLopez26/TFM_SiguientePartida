@@ -137,6 +137,69 @@ class RespuestaRecomendaciones(BaseModel):
                                              "valoraciones en Gold): no cuentan para el perfil")
     modelo_version: str
 
+
+# --------------------------------------------------------------------------- grupo
+# Las personas van por su posición en la lista: sus nombres se quedan en el frontal.
+
+class PersonaGrupo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    coleccion: list[JuegoColeccion] = Field(
+        default_factory=list, max_length=5000,
+        description="Juegos que tiene o que le gustan. Puede ir vacía: entonces esa persona no "
+                    "aporta gustos y solo cuenta para el número de jugadores")
+
+
+class PeticionGrupo(BaseModel):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{
+        "modo": "comprar",
+        "personas": [{"coleccion": [{"bgg_id": 13}, {"bgg_id": 822}]},
+                     {"coleccion": [{"bgg_id": 230802}]},
+                     {"coleccion": [{"bgg_id": 9209}, {"bgg_id": 30549}]}],
+        "excluir": [],
+        "filtros": {"jugadores": 3},
+        "k": 5,
+    }]})
+    modo: Literal["comprar", "jugar"] = Field(
+        description="comprar: juegos que no tiene nadie del grupo; jugar: uno de los que ya "
+                    "tienen entre todos")
+    personas: list[PersonaGrupo] = Field(min_length=2, max_length=8)
+    excluir: list[Annotated[int, Field(ge=1)]] = Field(
+        default_factory=list, max_length=5000,
+        description="Juegos que no se recomiendan y no cuentan para ningún perfil (p. ej. los "
+                    "descartes de quien pide la recomendación)")
+    filtros: Filtros = Field(
+        default_factory=Filtros,
+        description="Los mismos de POST /recomendaciones. El número de jugadores no se pone "
+                    "solo: lo manda el frontal, normalmente el tamaño del grupo")
+    k: int = Field(default=10, ge=1, le=50, description="Cuántos juegos recomendar")
+
+
+class EncajePersona(BaseModel):
+    persona: int = Field(description="Posición de la persona en la petición (0 = la primera)")
+    lo_tiene: bool = Field(description="El juego está en su colección")
+    puntos: float = Field(description="De 0 a 1, cuánto le encaja: 1 si lo tiene o es lo que más "
+                                      "le encaja de los candidatos, 0 si el modelo no lo relaciona "
+                                      "con nada suyo")
+    porque: JuegoResumen | None = Field(
+        description="El juego suyo que más pesa (\"porque tiene X\"); vacío si lo tiene o si "
+                    "no le encaja")
+
+
+class RecomendacionGrupo(BaseModel):
+    posicion: int
+    juego: JuegoResumen
+    puntuacion: float = Field(description="Media de los puntos de todas las personas")
+    personas: list[EncajePersona] = Field(description="Una por persona, en el orden de la petición")
+
+
+class RespuestaGrupo(BaseModel):
+    recomendaciones: list[RecomendacionGrupo]
+    candidatos: int = Field(description="Juegos entre los que se ha elegido: los que cumplen los "
+                                        "filtros y no tiene nadie (comprar) o tiene alguien (jugar)")
+    ignorados: list[list[int]] = Field(description="Por persona, los juegos que el modelo no "
+                                                   "conoce: no cuentan")
+    modelo_version: str
+
 # --------------------------------------------------------------------------- cuentas
 # Los nombres siguen el esquema app (docker/mysql/init/02_app.sql).
 
