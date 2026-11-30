@@ -14,6 +14,7 @@
   <script type="module" src="js/ficha.js"></script>
   <script type="module" src="js/explorar.js"></script>
   <script type="module" src="js/regalo.js"></script>
+  <script type="module" src="js/grupo.js"></script>
 </head>
 <body>
   <p id="cargando" class="cargando">Cargando…</p>
@@ -203,11 +204,60 @@
           </div>
         </section>
 
-        <!-- ----------------------------------------------------------- grupo (bloque 4) -->
+        <!-- ----------------------------------------------------------- grupo (grupo.js) -->
         <section data-vista="grupo" hidden>
           <h1 tabindex="-1">Para jugar en grupo</h1>
-          <p class="entradilla">Un juego que encaje con lo que le gusta a cada persona del grupo.</p>
-          <p class="pendiente">Esta pantalla llega en un bloque siguiente.</p>
+          <p class="entradilla">Decid qué buscáis y quiénes vais a jugar. Cada persona cuenta lo
+            mismo, tenga muchos juegos o pocos, y lo que pongáis aquí no se guarda.</p>
+
+          <form id="grupo-form" class="cuestionario">
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">1</span>¿Qué buscáis?</legend>
+              <div class="modos">
+                <label class="modo">
+                  <input type="radio" name="modo" value="jugar" checked>
+                  <span><strong>¿A cuál jugamos?</strong>Uno de los juegos que ya tenéis entre todos.</span>
+                </label>
+                <label class="modo">
+                  <input type="radio" name="modo" value="comprar">
+                  <span><strong>Queremos comprar uno</strong>Juegos que no tiene nadie del grupo.</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">2</span>¿Quiénes vais a jugar?</legend>
+              <p id="grupo-explicacion-juegos" class="nota"></p>
+              <ol id="grupo-personas" class="personas">
+                <li class="persona persona-tu">
+                  <div class="persona-cabecera">
+                    <strong>Tú</strong>
+                    <label class="casilla"><input id="grupo-yo" type="checkbox" checked> Juego yo también</label>
+                  </div>
+                  <p id="grupo-tu-coleccion" class="nota"></p>
+                </li>
+              </ol>
+              <button id="grupo-anadir" type="button">Añadir persona</button>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">3</span>¿Cuánto tiempo tenéis?</legend>
+              <div id="grupo-duracion" class="opciones"></div>
+            </fieldset>
+
+            <p id="grupo-jugadores" class="nota"></p>
+            <div class="botones">
+              <button id="grupo-buscar" class="principal" type="submit">Elegir juego</button>
+              <button id="grupo-limpiar" class="secundario" type="button">Empezar de nuevo</button>
+            </div>
+          </form>
+
+          <div id="grupo-resultado" hidden>
+            <h2 id="grupo-titulo-resultado" tabindex="-1"></h2>
+            <p id="grupo-resumen"></p>
+            <p id="grupo-cuantos" class="nota"></p>
+            <ol id="grupo-juegos" class="juegos cajas"></ol>
+          </div>
         </section>
 
         <!-- ----------------------------------------------------------- asistente -->

@@ -154,6 +154,93 @@ a.chip:hover { border-color: var(--vino); color: var(--vino); }
 .nota-tiendas { color: var(--suave); font-size: 0.9rem; }
 #regalo-juegos .acciones .boton { min-height: 2.2rem; padding: 0.2rem 0.75rem; font-size: 0.9rem; }
 
+/* ------------------------------------------------------------------- para jugar en grupo */
+/* Los dos modos, como dos casillas del tablero: en la elegida se pone la ficha de ámbar */
+.modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+.modo { position: relative; display: flex; }
+.modo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.modo span {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  width: 100%;
+  padding: 1rem 1.15rem;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--blanco);
+  color: var(--suave);
+}
+.modo span::before {
+  content: "";
+  grid-row: span 2;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.25rem;
+  border: 2px solid #cdb898;
+  border-radius: 50%;
+}
+.modo strong { color: var(--vino); font: 700 1.2rem/1.3 var(--letra-titulos); }
+.modo:hover span { border-color: var(--vino); }
+.modo input:checked + span { border: 2px solid var(--vino); box-shadow: 0 2px 0 var(--linea); }
+.modo input:checked + span::before { border-color: var(--vino); background: var(--ambar); }
+.modo input:focus-visible + span { outline: 3px solid var(--vino); outline-offset: 2px; }
+
+.personas { display: grid; gap: 0.75rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.persona {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--blanco);
+}
+.persona-tu { background: var(--ambar-claro); border-color: transparent; }
+.persona-tu .nota { margin: 0.35rem 0 0; color: var(--nogal); }
+.persona-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.persona-cabecera strong { font: 700 1.15rem var(--letra-titulos); color: var(--vino); }
+.persona-nombre {
+  flex: 1;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio-pequeno);
+  background: var(--papel);
+  color: var(--nogal);
+  font: 700 1.05rem var(--letra-titulos);
+}
+.persona input[type="search"] { display: block; width: 100%; max-width: 24rem; min-height: 2.5rem; margin: 0.75rem 0 0; }
+.persona .juegos { margin: 0.5rem 0 0; }
+.persona .chips { margin-top: 0.5rem; }
+.casilla { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.casilla input { width: 1.15rem; height: 1.15rem; accent-color: var(--vino); }
+
+/* En cada juego, a quién le encaja y por qué, con una barra de 0 a 1. Son filas dentro de una
+   caja: aquí se anulan el número de puesto y el resto de reglas de .cajas li (estilos.css) */
+.encajes { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; flex-basis: 100%; }
+.encajes li {
+  position: static;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.5rem;
+  padding: 0;
+  overflow: visible;
+  border: none;
+  background: none;
+  font-size: 0.95rem;
+  counter-increment: none;
+}
+.encajes li::before { content: none; }
+@media (min-width: 40.01rem) {
+  #grupo-juegos .encajes { padding: 0 1rem; }
+}
+.encajes .quien { font-weight: 700; }
+.encajes .motivo { color: var(--suave); }
+.medidor { grid-column: 1 / -1; height: 0.3rem; margin-top: 0.2rem; overflow: hidden; border-radius: 999px; background: var(--carton); }
+.medidor span { display: block; height: 100%; background: var(--oliva); }
+#grupo-resultado { margin-top: 2.5rem; padding-top: 2rem; border-top: 2px solid var(--vino); }
+#grupo-resumen { max-width: 40em; font-size: 1.15rem; }
+#grupo-juegos .acciones .boton { min-height: 2.2rem; padding: 0.2rem 0.75rem; font-size: 0.9rem; }
+
 /* ------------------------------------------------------------------- pantallas estrechas */
 @media (max-width: 40rem) {
   .juego-cabecera { grid-template-columns: 1fr; }

@@ -23,7 +23,7 @@ const JUGADORES = [
   { texto: "5", filtros: { jugadores: 5 }, resumen: "para 5 personas" },
   { texto: "6 o más", filtros: { jugadores: 6 }, resumen: "para 6 personas o más" },
 ];
-const DURACIONES = [
+export const DURACIONES = [
   { texto: "Da igual" },
   { texto: "Menos de 30 minutos", filtros: { duracion_max: 30 }, resumen: "de menos de 30 minutos" },
   { texto: "De 30 minutos a 1 hora", filtros: { duracion_min: 30, duracion_max: 60 },
