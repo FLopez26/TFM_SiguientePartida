@@ -12,7 +12,7 @@ const PARECIDOS = 6;
 
 // Búsquedas en tiendas, sin precios (el plan deja fuera los precios reales y el scraping).
 // Para añadir una tienda basta con su dirección de búsqueda: {q} se cambia por el nombre.
-const TIENDAS = [
+export const TIENDAS = [
   { nombre: "Zacatrus", url: "https://zacatrus.es/catalogsearch/result/?q={q}" },
   { nombre: "Amazon", url: "https://www.amazon.es/s?k={q}+juego+de+mesa" },
 ];

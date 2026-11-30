@@ -13,6 +13,7 @@
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/ficha.js"></script>
   <script type="module" src="js/explorar.js"></script>
+  <script type="module" src="js/regalo.js"></script>
 </head>
 <body>
   <p id="cargando" class="cargando">Cargando…</p>
@@ -141,12 +142,65 @@
           <ol id="recomendaciones" class="juegos cajas"></ol>
         </section>
 
-        <!-- ----------------------------------------------------------- regalo (bloque 3) -->
+        <!-- ----------------------------------------------------------- regalo (regalo.js) -->
         <section data-vista="regalo" hidden>
           <h1 tabindex="-1">Para regalar</h1>
-          <p class="entradilla">Contesta unas preguntas sobre quien lo va a recibir: cuántos
-            jugarán, cuánto tiempo y qué temas le gustan. No se usa tu colección.</p>
-          <p class="pendiente">Esta pantalla llega en un bloque siguiente.</p>
+          <p class="entradilla">Contesta unas preguntas sobre quien lo va a recibir. Todas son
+            opcionales, no se usa tu colección y lo que marques aquí no se guarda.</p>
+
+          <form id="regalo-form" class="cuestionario">
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">1</span>¿Cuántas personas jugarán normalmente?</legend>
+              <div id="regalo-jugadores" class="opciones"></div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">2</span>¿Cuánto tiempo suele tener para una partida?</legend>
+              <div id="regalo-duracion" class="opciones"></div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">3</span>¿Le gustan los juegos complicados?</legend>
+              <div id="regalo-complejidad" class="opciones"></div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">4</span>¿Qué tipo de juegos le van?</legend>
+              <p class="nota">Puedes marcar varios: basta con que el juego sea de uno de ellos.</p>
+              <div id="regalo-categorias" class="opciones"></div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">5</span>¿Algún tema que le guste?</legend>
+              <input id="regalo-filtro-temas" type="search" placeholder="Filtra los temas por nombre"
+                     autocomplete="off" maxlength="60" aria-label="Filtrar los temas por nombre">
+              <p class="nota">Los nombres vienen de BoardGameGeek y están en inglés. Puedes marcar
+                varios: basta con que el juego tenga uno.</p>
+              <div id="regalo-temas" class="opciones"></div>
+              <p id="regalo-sin-temas" class="nota" hidden>Ningún tema tiene ese nombre.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="paso" aria-hidden="true">6</span>¿Conoces algún juego que le guste o que ya tenga?</legend>
+              <p class="nota">Las ideas se basarán en ellos, y esos no saldrán.</p>
+              <input id="regalo-texto-juego" type="search" placeholder="Busca un juego por su nombre"
+                     autocomplete="off" maxlength="100" aria-label="Nombre de un juego que le guste">
+              <ul id="regalo-sugerencias" class="juegos"></ul>
+              <ul id="regalo-le-gustan" class="chips" aria-label="Juegos que le gustan"></ul>
+            </fieldset>
+
+            <div class="botones">
+              <button id="regalo-buscar" class="principal" type="submit">Buscar ideas</button>
+              <button id="regalo-limpiar" class="secundario" type="button">Empezar de nuevo</button>
+            </div>
+          </form>
+
+          <div id="regalo-resultado" hidden>
+            <h2 id="regalo-titulo-resultado" tabindex="-1">Ideas para regalar</h2>
+            <p id="regalo-resumen"></p>
+            <p id="regalo-cuantos" class="nota"></p>
+            <ol id="regalo-juegos" class="juegos cajas"></ol>
+          </div>
         </section>
 
         <!-- ----------------------------------------------------------- grupo (bloque 4) -->
