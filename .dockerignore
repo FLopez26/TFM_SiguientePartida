@@ -4,3 +4,4 @@
 !frontal/
 !docker/frontal/
 **/__pycache__
+**/README.md

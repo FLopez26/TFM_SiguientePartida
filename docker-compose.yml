@@ -14,7 +14,7 @@ services:
       - --innodb-buffer-pool-size=1G
       - --skip-log-bin 
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
@@ -41,7 +41,7 @@ services:
       - --artifacts-destination=/mlflow/artefactos
       - --allowed-hosts=localhost:*,127.0.0.1:*,mlflow:*
     ports:
-      - "${MLFLOW_PORT:-5000}:5000"
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
     volumes:
       - mlflow_artefactos:/mlflow/artefactos
     healthcheck:

@@ -208,7 +208,7 @@ docker compose up -d --build api frontal
 | http://localhost:8000/salud | Estado de MySQL, el modelo, las cuentas y el chat |
 | http://localhost:5000 | MLflow |
 
-La API y la web solo se publican en tu propio PC (127.0.0.1).
+Todos los servicios (también MySQL y MLflow) se publican solo en tu propio PC (127.0.0.1).
 
 ### Firebase (inicio de sesión)
 
