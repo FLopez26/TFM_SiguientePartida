@@ -60,14 +60,25 @@ METRICAS = ("precision", "recall", "ndcg")
 
 
 # --------------------------------------------------------------------------- variantes
-def rejilla() -> list[dict]:
-    """Las 20 variantes que se comparan en validación."""
+def rejilla(n_juegos: int | None = None) -> list[dict]:
+    """Las 20 variantes que se comparan en validación.
+
+    Con `n_juegos` se quitan las que piden más vecinos de los que puede tener un juego (todos
+    menos él mismo). Con los datos reales no se quita ninguna; con la muestra sintética (300
+    juegos) se quitan los dos item-kNN de 400 vecinos.
+    """
     variantes = [{"familia": "popularidad", "criterio": c} for c in ("valoraciones", "positivas")]
     variantes += [{"familia": "contenido", "rasgos": r, "variante": v, "vecinos": VECINOS_CONTENIDO}
                   for r in CONJUNTOS_RASGOS for v in VARIANTES]
     variantes += [{"familia": "item_knn", "variante": v, "vecinos": k}
                   for v in VARIANTES for k in VECINOS_KNN]
-    return variantes
+    if n_juegos is None:
+        return variantes
+    sobran = [nombre(s) for s in variantes if s.get("vecinos", 0) >= n_juegos]
+    if sobran:
+        log.warning("Solo hay %d juegos: se omiten las variantes con más vecinos (%s)",
+                    n_juegos, ", ".join(sobran))
+    return [s for s in variantes if s.get("vecinos", 0) < n_juegos]
 
 
 def nombre(spec: dict) -> str:
@@ -138,11 +149,12 @@ def fase_validacion(datos: Valoraciones, rasgos: Rasgos, args,
     R = datos.matriz(AJUSTE)
     rel = datos.relevantes(VALIDACION)
     filas = usuarios_a_evaluar(rel, args.usuarios)
-    log.info("Validación: inicio, %d variantes, %d usuarios evaluados", len(rejilla()), len(filas))
+    variantes = rejilla(datos.forma[1])
+    log.info("Validación: inicio, %d variantes, %d usuarios evaluados", len(variantes), len(filas))
     mlflow.set_experiment(EXPERIMENTO_VALIDACION)
 
     grupos: dict[tuple, list[dict]] = {}
-    for spec in rejilla():
+    for spec in variantes:
         grupos.setdefault(clave_ajuste(spec), []).append(spec)
 
     resultados = []
