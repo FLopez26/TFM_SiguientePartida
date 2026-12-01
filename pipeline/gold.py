@@ -12,6 +12,12 @@ Tablas:
 Filtro de valoraciones: usuarios con >= MIN_VAL_USUARIO y juegos con >= MIN_VAL_JUEGO,
 repetido hasta que no cambia. Así cada usuario tiene notas suficientes para reservar el 20 % en la evaluación.
 
+Nombres en español: juego.nombre_es sale de data/nombres_es.csv, una lista revisada a mano con
+los juegos cuya edición española tiene otro título (bgg_id, nombre_bgg, nombre_es). nombre_bgg
+es el nombre en el ranking de BGG del 2026-11-12 y solo sirve para revisar la lista: si en el
+catálogo se llama distinto, se apunta en el log por si el bgg_id estuviera mal. Los juegos de la
+lista que no están en el catálogo se ignoran (en la muestra de ejemplo, más de la mitad).
+
 La carga en MySQL borra y vuelve a crear las tablas de gold (se regenera entero). No toca el
 esquema app: solo avisa si hay juegos guardados por usuarios que ya no están en el catálogo.
 
@@ -42,6 +48,9 @@ from siguiente_partida import configurar_logging
 
 log = logging.getLogger("gold")
 
+NOMBRES_ES = ROOT / "data" / "nombres_es.csv"
+COLUMNAS_NOMBRES_ES = ["bgg_id", "nombre_bgg", "nombre_es"]
+
 MIN_VAL_USUARIO = 10
 MIN_VAL_JUEGO = 5
 
@@ -67,6 +76,7 @@ TABLAS: dict[str, str] = {
         "juego": f"""
         bgg_id                  INT NOT NULL,
         nombre                  VARCHAR(500) NULL,
+        nombre_es               VARCHAR(500) NULL COMMENT 'Título de la edición española (data/nombres_es.csv); vacío si no está en la lista',
         descripcion             MEDIUMTEXT NULL,
         anio                    SMALLINT NULL COMMENT 'Año de publicación; negativo = a. C.',
         peso                    DOUBLE NULL COMMENT 'Complejidad 1-5 votada por la comunidad',
@@ -193,8 +203,8 @@ def construir(informe: dict) -> dict[str, pd.DataFrame]:
 
     gold: dict[str, pd.DataFrame] = {}
 
-    # juego: catálogo completo; la lista de jugadores pasa a su propia tabla
-    gold["juego"] = juegos[columnas("juego")].copy()
+    # juego: catálogo completo con los nombres en español; la lista de jugadores pasa a su tabla
+    gold["juego"] = anadir_nombres_es(juegos, leer_nombres_es(), informe)
     jj = juegos[["bgg_id", "buenos_n_jugadores"]].explode("buenos_n_jugadores").dropna()
     gold["juego_jugadores"] = pd.DataFrame({"bgg_id": jj["bgg_id"].astype("int32"),
                                             "n_jugadores": jj["buenos_n_jugadores"].astype("int16")})
@@ -215,6 +225,66 @@ def construir(informe: dict) -> dict[str, pd.DataFrame]:
     for nombre, df in gold.items():
         log.info("%-16s %12s filas", nombre, _miles(len(df)))
     return gold
+
+
+def leer_nombres_es(ruta: Path = NOMBRES_ES) -> pd.DataFrame:
+    """La lista de nombres en español (bgg_id, nombre_bgg, nombre_es), comprobada.
+
+    Es un fichero hecho a mano: si tiene algún error (columnas, ids repetidos o que no son
+    números, nombres vacíos, con espacios al principio o al final, o iguales al de BGG), falla
+    con un ValueError que dice cuáles son, en vez de cargar datos dudosos en Gold.
+    """
+    if not ruta.exists():
+        raise FileNotFoundError(f"No existe {ruta}")
+    df = pd.read_csv(ruta, dtype=str, keep_default_na=False)
+    if list(df.columns) != COLUMNAS_NOMBRES_ES:
+        raise ValueError(f"{ruta.name}: las columnas tienen que ser {COLUMNAS_NOMBRES_ES}")
+
+    errores = []
+    no_numero = df.loc[~df["bgg_id"].str.fullmatch(r"[1-9]\d*"), "bgg_id"].tolist()
+    if no_numero:
+        errores.append(f"bgg_id que no son un número entero positivo: {no_numero}")
+    repetidos = sorted(set(df.loc[df["bgg_id"].duplicated(), "bgg_id"]))
+    if repetidos:
+        errores.append(f"bgg_id repetidos: {repetidos}")
+    for col in ("nombre_bgg", "nombre_es"):
+        mal = df.loc[(df[col] == "") | (df[col] != df[col].str.strip()), "bgg_id"].tolist()
+        if mal:
+            errores.append(f"{col} vacío o con espacios al principio o al final en: {mal}")
+    largos = df.loc[df["nombre_es"].str.len() > 500, "bgg_id"].tolist()
+    if largos:
+        errores.append(f"nombre_es de más de 500 caracteres en: {largos}")
+    iguales = df.loc[df["nombre_es"] == df["nombre_bgg"], "bgg_id"].tolist()
+    if iguales:
+        errores.append(f"nombre_es igual que el de BGG (sobra en la lista) en: {iguales}")
+    if errores:
+        raise ValueError(f"{ruta.name}: " + "; ".join(errores))
+    return df.astype({"bgg_id": "int64"})
+
+
+def anadir_nombres_es(juegos: pd.DataFrame, nombres: pd.DataFrame, informe: dict) -> pd.DataFrame:
+    """La tabla juego (columnas de columnas("juego")) con nombre_es: el de la lista o vacío."""
+    catalogo = juegos.set_index("bgg_id")["nombre"]
+    en_catalogo = nombres["bgg_id"].isin(catalogo.index)
+    dentro, fuera = nombres[en_catalogo], nombres.loc[~en_catalogo, "bgg_id"].tolist()
+
+    # Un nombre distinto puede ser un cambio de nombre en BGG (los datos de Kaggle son anteriores)
+    # o un bgg_id mal puesto en la lista: se apunta para poder revisarlo
+    distinto = dentro[dentro["nombre_bgg"] != dentro["bgg_id"].map(catalogo)]
+    for f in distinto.itertuples():
+        log.info("Nombres en español: el %d se llama «%s» en la lista y «%s» en el catálogo",
+                 f.bgg_id, f.nombre_bgg, catalogo[f.bgg_id])
+    log.info("Nombres en español: %d de los %d juegos de la lista están en el catálogo",
+             len(dentro), len(nombres))
+    if fuera:
+        log.info("Nombres en español: no están en el catálogo %s", fuera)
+    informe["nombres_es"] = {"en_lista": len(nombres), "en_catalogo": len(dentro),
+                             "fuera_del_catalogo": fuera,
+                             "nombre_distinto": distinto["bgg_id"].tolist()}
+
+    juego = juegos.merge(dentro[["bgg_id", "nombre_es"]], on="bgg_id", how="left",
+                         validate="one_to_one")
+    return juego[columnas("juego")]
 
 
 def filtrar_valoraciones(val: pd.DataFrame, informe: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -281,7 +351,7 @@ def validar(gold: dict[str, pd.DataFrame]) -> None:
         for col in df.columns:
             if df[col].dtype == object or str(df[col].dtype) in ("string", "str"):
                 largo = df[col].dropna().astype(str).str.len().max()
-                limite = {"nombre": 500, "familia": 500, "imagen_url": 1000, "url": 1000,
+                limite = {"nombre": 500, "nombre_es": 500, "familia": 500, "imagen_url": 1000, "url": 1000,
                           "miniatura_url": 1000}.get(col)
                 if limite and largo and largo > limite:
                     errores.append(f"{tabla}.{col}: texto de {largo} caracteres (máx. {limite})")
