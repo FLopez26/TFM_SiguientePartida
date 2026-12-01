@@ -98,8 +98,8 @@ def motor(tmp_path):
     gold, app = tmp_path / "gold.db", tmp_path / "app.db"
     with closing(sqlite3.connect(gold)) as con:
         con.execute("CREATE TABLE juego (bgg_id INTEGER PRIMARY KEY, nombre TEXT, anio INTEGER, "
-                    "imagen_url TEXT, n_valoraciones_bgg INTEGER, peso REAL)")
-        con.executemany("INSERT INTO juego VALUES (?, ?, 2000, NULL, 100, ?)",
+                    "imagen_url TEXT, n_valoraciones_bgg INTEGER, peso REAL, nombre_es TEXT)")
+        con.executemany("INSERT INTO juego VALUES (?, ?, 2000, NULL, 100, ?, NULL)",
                         [(b, n, p) for b, (n, p) in JUEGOS.items()])
         con.commit()
     with closing(sqlite3.connect(app)) as con:

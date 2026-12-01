@@ -293,12 +293,20 @@ salude.
 - Texto plano, sin Markdown (ni asteriscos ni almohadillas): la web lo muestra tal cual y enseña \
 debajo las fichas de los juegos recomendados.
 - Una línea por recomendación: "1. Nombre (año): por qué encaja", en una o dos frases.
+- Si un juego tiene nombre en español, el contexto lo da primero y pone el de BoardGameGeek \
+entre paréntesis: usa el nombre en español.
 - Las etiquetas del catálogo están en inglés: tradúcelas.
 """
 
 
 def _titulo(j: JuegoResumen | FichaJuego) -> str:
-    return f"{j.nombre} ({j.anio})" if j.anio else str(j.nombre)
+    """"Catan (1995)"; con nombre en español, "Los Castillos de Borgoña (The Castles of
+    Burgundy, 2011)": Gemini responde con el español y el de BGG le ayuda a reconocer el juego."""
+    entre_parentesis = [j.nombre] if j.nombre_es else []
+    if j.anio:
+        entre_parentesis.append(str(j.anio))
+    nombre = j.nombre_es or j.nombre
+    return f"{nombre} ({', '.join(entre_parentesis)})" if entre_parentesis else str(nombre)
 
 
 def describir_ficha(f: FichaJuego) -> str:

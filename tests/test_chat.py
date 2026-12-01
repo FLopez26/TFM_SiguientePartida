@@ -47,7 +47,8 @@ def crear_bases(carpeta) -> None:
             mejor_n_jugadores INTEGER, duracion_fabricante INTEGER,
             duracion_min_comunidad INTEGER, duracion_max_comunidad INTEGER,
             edad_min_fabricante INTEGER, edad_rec_comunidad REAL, nota_media_bgg REAL,
-            n_valoraciones_bgg INTEGER, rank_general INTEGER, familia TEXT, n_expansiones INTEGER);
+            n_valoraciones_bgg INTEGER, rank_general INTEGER, familia TEXT, n_expansiones INTEGER,
+            nombre_es TEXT);
         CREATE TABLE etiqueta (id_etiqueta INTEGER PRIMARY KEY, tipo TEXT, nombre TEXT);
         CREATE TABLE juego_etiqueta (bgg_id INTEGER, id_etiqueta INTEGER);
         CREATE TABLE juego_jugadores (bgg_id INTEGER, n_jugadores INTEGER);""")

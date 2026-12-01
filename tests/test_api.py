@@ -47,6 +47,9 @@ JUEGOS = {
     10: ("Wildcard 100%", None, 2, 4, None, 20),    # sin peso ni duración
     11: ("Viaje a Catania", 2.0, 2, 4, 60, 5000),   # tampoco está en el modelo
 }
+# Nombres en español (inventados, menos Código Secreto): Prototipo 2000 se llama igual que la
+# búsqueda "pandemia" y Gloomhaven solo la contiene, aunque esté más valorado
+NOMBRES_ES = {6: "Código Secreto", 9: "Pandemia", 7: "La pandemia zombi"}
 # Números de jugadores votados por la comunidad; Codenames, Wildcard y los dos últimos no tienen
 JUGADORES = {1: [3, 4], 2: [2, 3, 4], 3: [2, 3, 4], 4: [2, 3, 4], 5: [2], 7: [1, 2, 3, 4],
              8: [3, 4]}
@@ -80,8 +83,9 @@ def cumple_jugadores(bgg_id: int, n: int) -> bool:
 def ruta_gold(tmp_path_factory) -> str:
     ruta = str(tmp_path_factory.mktemp("gold") / "gold.db")
     juego = pd.DataFrame([
-        {"bgg_id": b, "nombre": n, "anio": 2000 + b, "imagen_url": f"https://img/{b}.jpg",
-         "peso": p, "min_jugadores": mi, "max_jugadores": ma, "mejor_n_jugadores": None,
+        {"bgg_id": b, "nombre": n, "nombre_es": NOMBRES_ES.get(b), "anio": 2000 + b,
+         "imagen_url": f"https://img/{b}.jpg", "peso": p, "min_jugadores": mi,
+         "max_jugadores": ma, "mejor_n_jugadores": None,
          "duracion_fabricante": d, "duracion_min_comunidad": d, "duracion_max_comunidad": d,
          "edad_min_fabricante": 10, "edad_rec_comunidad": 9.5, "nota_media_bgg": 7.0,
          "n_valoraciones_bgg": v, "rank_general": b, "familia": None, "n_expansiones": 0}

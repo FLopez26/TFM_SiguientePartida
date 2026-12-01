@@ -1,4 +1,5 @@
-"""Pruebas de la lista de nombres en español (data/nombres_es.csv) y de cómo entra en Gold.
+"""Pruebas de los nombres en español de los juegos: la lista (data/nombres_es.csv), su entrada
+en Gold y la API (búsqueda, respuestas y chat), con el Gold de prueba de test_api.py.
 
     python -m pytest tests/test_nombres_es.py -q
 """
@@ -7,7 +8,11 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from api.agente import _buscar, _titulo
+from api.esquemas import JuegoResumen
 from pipeline.gold import NOMBRES_ES, anadir_nombres_es, columnas, leer_nombres_es
+# Los fixtures de test_api.py (pytest los usa por su nombre al importarlos aquí)
+from test_api import cliente, motor_sqlite, recomendador, ruta_gold  # noqa: F401
 
 CABECERA = "bgg_id,nombre_bgg,nombre_es\n"
 
@@ -93,3 +98,52 @@ def test_informa_de_los_que_no_estan_y_de_los_nombres_distintos(caplog):
     # Un nombre distinto solo se avisa: el nombre en español se pone igual
     assert juego.set_index("bgg_id").loc[84876, "nombre_es"] == "Los Castillos de Borgoña"
     assert 999999 not in juego["bgg_id"].tolist()
+
+
+# --------------------------------------------------------------------------- API
+def buscar(cliente, q: str) -> list[int]:
+    r = cliente.get("/juegos", params={"q": q})
+    assert r.status_code == 200, r.text
+    return [j["bgg_id"] for j in r.json()]
+
+
+def test_buscar_tambien_por_el_nombre_en_espanol(cliente):
+    r = cliente.get("/juegos", params={"q": "secreto"}).json()
+    assert [(j["bgg_id"], j["nombre"], j["nombre_es"]) for j in r] == [
+        (6, "Codenames", "Código Secreto")]
+    assert buscar(cliente, "codenames") == [6]                  # y por el de BGG
+
+
+def test_buscar_ordena_igual_con_los_dos_nombres(cliente):
+    # "Pandemia" es exacto y va antes que "La pandemia zombi", más valorado pero que solo lo
+    # contiene; Pandemic no contiene "pandemia"
+    assert buscar(cliente, "pandemia") == [9, 7]
+    # Sin nombre en español no se descolocan: Pandemic empieza por "pandem" y es el más valorado
+    assert buscar(cliente, "pandem") == [3, 9, 7]
+
+
+def test_las_respuestas_traen_el_nombre_en_espanol(cliente):
+    assert cliente.get("/juegos/6").json()["nombre_es"] == "Código Secreto"
+    assert cliente.get("/juegos/1").json()["nombre_es"] is None
+    d = cliente.post("/recomendaciones", json={"k": 5}).json()
+    juegos = {x["juego"]["bgg_id"]: x["juego"]["nombre_es"] for x in d["recomendaciones"]}
+    assert juegos[6] == "Código Secreto" and juegos[1] is None
+
+
+def test_el_chat_encuentra_los_juegos_por_su_nombre_en_espanol(ruta_gold):
+    with motor_sqlite(ruta_gold).connect() as c:
+        encontrados, faltan = _buscar(c, ["Código Secreto", "Juego Inventado"])
+    assert [j.bgg_id for j in encontrados] == [6]
+    assert faltan == ["Juego Inventado"]
+
+
+@pytest.mark.parametrize("nombre_es, anio, titulo", [
+    ("Los Castillos de Borgoña", 2011, "Los Castillos de Borgoña (The Castles of Burgundy, 2011)"),
+    ("Los Castillos de Borgoña", None, "Los Castillos de Borgoña (The Castles of Burgundy)"),
+    (None, 2011, "The Castles of Burgundy (2011)"),
+    (None, None, "The Castles of Burgundy"),
+])
+def test_gemini_recibe_primero_el_nombre_en_espanol(nombre_es, anio, titulo):
+    juego = JuegoResumen(bgg_id=84876, nombre="The Castles of Burgundy", nombre_es=nombre_es,
+                         anio=anio, imagen_url=None)
+    assert _titulo(juego) == titulo

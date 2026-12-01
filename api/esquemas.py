@@ -19,7 +19,10 @@ TipoEtiqueta = Literal["categoria", "subcategoria", "mecanica", "tema"]
 class JuegoResumen(BaseModel):
     """Lo mínimo para enseñar un juego en una lista (búsqueda, recomendaciones, colección)."""
     bgg_id: int
-    nombre: str | None
+    nombre: str | None = Field(description="El de BoardGameGeek")
+    nombre_es: str | None = Field(
+        default=None, description="Título de la edición española (data/nombres_es.csv); vacío "
+                                  "si no se vende con otro nombre. El frontal enseña este si lo hay")
     anio: int | None = Field(description="Año de publicación; negativo = a. C.")
     imagen_url: str | None
 

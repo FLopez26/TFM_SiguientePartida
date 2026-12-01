@@ -17,9 +17,10 @@ from api.esquemas import (Etiqueta, EtiquetasJuego, FichaJuego, Filtros, JuegoRe
                           TipoEtiqueta)
 
 URL_BGG = "https://boardgamegeek.com/boardgame/{}"
+COLUMNAS_RESUMEN = "bgg_id, nombre, nombre_es, anio, imagen_url"
 COLUMNAS_FICHA = [
-    "bgg_id", "nombre", "anio", "imagen_url", "peso", "min_jugadores", "max_jugadores",
-    "mejor_n_jugadores", "duracion_fabricante", "duracion_min_comunidad",
+    "bgg_id", "nombre", "nombre_es", "anio", "imagen_url", "peso", "min_jugadores",
+    "max_jugadores", "mejor_n_jugadores", "duracion_fabricante", "duracion_min_comunidad",
     "duracion_max_comunidad", "edad_min_fabricante", "edad_rec_comunidad", "nota_media_bgg",
     "n_valoraciones_bgg", "rank_general", "familia", "n_expansiones",
 ]
@@ -31,17 +32,22 @@ def _escapar_like(texto: str) -> str:
 
 
 def buscar_juegos(c: Connection, q: str, limite: int) -> list[JuegoResumen]:
-    """Juegos cuyo nombre contiene q, sin distinguir mayúsculas ni tildes (intercalación ai_ci).
+    """Juegos cuyo nombre de BGG o nombre en español contiene q, sin distinguir mayúsculas ni
+    tildes (intercalación ai_ci de MySQL: "borgona" encuentra "Borgoña").
 
     Primero el nombre exacto, después los que empiezan por q y después el resto; dentro de cada
     grupo, los más valorados en BGG (así "catan" pone CATAN antes que sus expansiones raras).
+    Cuenta cualquiera de los dos nombres. COALESCE: sin nombre en español, la comparación daría
+    NULL y esos juegos se ordenarían aparte de los demás.
     """
     q = q.strip()
-    filas = c.execute(text("""
-        SELECT bgg_id, nombre, anio, imagen_url
+    filas = c.execute(text(f"""
+        SELECT {COLUMNAS_RESUMEN}
         FROM gold.juego
-        WHERE nombre LIKE :contiene ESCAPE '!'
-        ORDER BY nombre = :q DESC, nombre LIKE :empieza ESCAPE '!' DESC,
+        WHERE nombre LIKE :contiene ESCAPE '!' OR nombre_es LIKE :contiene ESCAPE '!'
+        ORDER BY (COALESCE(nombre, '') = :q OR COALESCE(nombre_es, '') = :q) DESC,
+                 (COALESCE(nombre, '') LIKE :empieza ESCAPE '!'
+                  OR COALESCE(nombre_es, '') LIKE :empieza ESCAPE '!') DESC,
                  n_valoraciones_bgg DESC, bgg_id
         LIMIT :limite"""),
         {"q": q, "contiene": f"%{_escapar_like(q)}%", "empieza": f"{_escapar_like(q)}%",
@@ -85,11 +91,11 @@ def listar_etiquetas(c: Connection, tipo: TipoEtiqueta | None = None) -> list[Et
 
 
 def resumenes(c: Connection, ids: Iterable[int]) -> dict[int, JuegoResumen]:
-    """Nombre, año e imagen de varios juegos de una vez: {bgg_id: resumen}."""
+    """Nombres, año e imagen de varios juegos de una vez: {bgg_id: resumen}."""
     ids = sorted(set(ids))
     if not ids:
         return {}
-    consulta = text("SELECT bgg_id, nombre, anio, imagen_url FROM gold.juego "
+    consulta = text(f"SELECT {COLUMNAS_RESUMEN} FROM gold.juego "
                     "WHERE bgg_id IN :ids").bindparams(bindparam("ids", expanding=True))
     return {f.bgg_id: JuegoResumen(**f._mapping) for f in c.execute(consulta, {"ids": ids})}
 
