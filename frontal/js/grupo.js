@@ -6,7 +6,7 @@
 
 import { api } from "./api.js";
 import { TIENDAS } from "./ficha.js";
-import { ficha, idsEn } from "./perfil.js";
+import { ficha, idsEn, nombreJuego } from "./perfil.js";
 import { DURACIONES } from "./regalo.js";
 import * as rutas from "./rutas.js";
 import { $, avisar, avisarError, conBoton, el } from "./ui.js";
@@ -68,9 +68,9 @@ function pintarTextos() {
 
 function pintarJuegos(persona) {
   persona.elegidos.replaceChildren(...[...persona.juegos.values()].map((juego) => el("li", {},
-    el("span", { className: "chip" }, juego.nombre,
+    el("span", { className: "chip" }, nombreJuego(juego),
       el("button", { type: "button", className: "quitar-chip", textContent: "×",
-                     "aria-label": `Quitar ${juego.nombre} de ${nombre(persona)}`,
+                     "aria-label": `Quitar ${nombreJuego(juego)} de ${nombre(persona)}`,
                      onclick: () => { persona.juegos.delete(juego.bgg_id); pintarJuegos(persona); pintarSugerencias(persona); } })))));
 }
 
@@ -146,13 +146,14 @@ function quitarPersona(persona) {
 // --------------------------------------------------------------------------- resultado
 function textoEncaje(p, esTu, sinJuegos) {
   if (p.lo_tiene) return esTu ? "Lo tienes" : "Lo tiene";
-  if (p.porque) return `${esTu ? "Porque tienes" : "Porque tiene"} ${p.porque.nombre}`;
+  if (p.porque) return `${esTu ? "Porque tienes" : "Porque tiene"} ${nombreJuego(p.porque)}`;
   if (sinJuegos) return esTu ? "Tu colección está vacía" : "No ha dicho juegos";
   return esTu ? "No tienes nada parecido" : "No tiene nada parecido";
 }
 
 function cajaGrupo(r, nombres, tu, sinJuegos, conTiendas) {
-  const q = encodeURIComponent(r.juego.nombre ?? "");
+  const nombreTienda = nombreJuego(r.juego);   // en las tiendas, por el nombre con el que se vende aquí
+  const q = encodeURIComponent(nombreTienda);
   return el("li", {}, ficha(r.juego),
     el("ul", { className: "encajes" }, r.personas.map((p) => el("li", {},
       el("span", { className: "quien" }, nombres[p.persona]),
@@ -165,7 +166,7 @@ function cajaGrupo(r, nombres, tu, sinJuegos, conTiendas) {
           el("span", { className: "nota-tiendas" }, "Buscar en"),
           TIENDAS.map((t) => el("a", { className: "boton", href: t.url.replace("{q}", q),
                                        target: "_blank", rel: "noopener",
-                                       title: `Buscar ${r.juego.nombre} en ${t.nombre}` }, t.nombre)))
+                                       title: `Buscar ${nombreTienda} en ${t.nombre}` }, t.nombre)))
       : null);
 }
 

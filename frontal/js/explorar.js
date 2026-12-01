@@ -5,7 +5,7 @@
 
 import { api } from "./api.js";
 import { nombreEtiqueta } from "./etiquetas_es.js";
-import { cajaRecomendacion, idsEn } from "./perfil.js";
+import { cajaRecomendacion, idsEn, nombreJuego } from "./perfil.js";
 import * as rutas from "./rutas.js";
 import { $, avisarError, conBoton, el } from "./ui.js";
 
@@ -110,7 +110,7 @@ async function pintarResultado() {
 
   $("explorar-juegos").replaceChildren(...respuesta.recomendaciones.map((r) =>
     cajaRecomendacion(r, ordenActivo !== "para-ti" ? null
-                         : r.porque ? `Porque tienes ${r.porque.nombre}`
+                         : r.porque ? `Porque tienes ${nombreJuego(r.porque)}`
                          : "De los más populares con esta etiqueta")));
   $("explorar-vacio").hidden = respuesta.recomendaciones.length > 0;
   $("explorar-mas").hidden = cuantos >= MAXIMO || respuesta.recomendaciones.length < cuantos;

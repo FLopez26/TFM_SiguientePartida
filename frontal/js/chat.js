@@ -4,7 +4,7 @@
 
 import { api } from "./api.js";
 import { nombreEtiqueta } from "./etiquetas_es.js";
-import { botonesGuardar, ficha } from "./perfil.js";
+import { botonesGuardar, ficha, nombreJuego } from "./perfil.js";
 import { $, el } from "./ui.js";
 
 const ENVIADOS = 10;   // mensajes por turno (la API acepta hasta 20 y a Gemini le pasa 10)
@@ -59,8 +59,8 @@ function textoEntendido(e) {
   const peso = rango(f.peso_min, f.peso_max, "");
   if (peso) partes.push(`complejidad ${peso}`);
   partes.push(...e.etiquetas.map((t) => nombreEtiqueta(t.tipo, t.nombre)));
-  if (e.le_gustan.length) partes.push(`a partir de ${e.le_gustan.map((j) => j.nombre).join(", ")}`);
-  if (e.no_le_gustan.length) partes.push(`sin ${e.no_le_gustan.map((j) => j.nombre).join(", ")}`);
+  if (e.le_gustan.length) partes.push(`a partir de ${e.le_gustan.map(nombreJuego).join(", ")}`);
+  if (e.no_le_gustan.length) partes.push(`sin ${e.no_le_gustan.map(nombreJuego).join(", ")}`);
   if (e.con_coleccion) partes.push("con tu colección");
   const lineas = [];
   if (partes.length) lineas.push(`He buscado: ${partes.join(" · ")}`);
@@ -75,8 +75,8 @@ function fichas(respuesta) {
     ficha(r.juego),
     el("p", { className: "porque" },
        !r.porque ? "De los más populares que encajan"
-       : gustan.has(r.porque.bgg_id) ? `Porque te gusta ${r.porque.nombre}`
-       : `Porque tienes ${r.porque.nombre}`),
+       : gustan.has(r.porque.bgg_id) ? `Porque te gusta ${nombreJuego(r.porque)}`
+       : `Porque tienes ${nombreJuego(r.porque)}`),
     botonesGuardar(r.juego.bgg_id))));
 }
 

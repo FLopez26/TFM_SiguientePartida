@@ -1,6 +1,7 @@
 // Perfil: buscar juegos y guardarlos, las tres listas (colección, deseos y descartes) y el modo
 // "para mí". Lo guardado vive en MySQL; aquí se guarda una copia para pintar sin pedirla cada vez.
-// También da a las demás pantallas las piezas comunes de un juego: ficha() y botonesGuardar().
+// También da a las demás pantallas las piezas comunes de un juego: nombreJuego(), ficha() y
+// botonesGuardar().
 
 import { api } from "./api.js";
 import * as rutas from "./rutas.js";
@@ -60,8 +61,15 @@ function anio(a) {
   return el("span", { className: "anio" }, a < 0 ? ` (${-a} a. C.)` : ` (${a})`);
 }
 
-/** Portada, nombre y año; la portada y el nombre abren la ficha del juego (#/juego/13).
- *  `juego` es null si ya no está en el catálogo. */
+/** El nombre que enseña la web: el de la edición española si lo hay (data/nombres_es.csv) y
+ *  si no, el de BoardGameGeek. Para los textos y para buscar en tiendas. */
+export function nombreJuego(juego) {
+  return juego.nombre_es || juego.nombre || `Juego ${juego.bgg_id}`;
+}
+
+/** Portada, nombre y año; la portada y el nombre abren la ficha del juego (#/juego/13). Con
+ *  nombre en español, el de BGG sale al pasar el ratón. `juego` es null si ya no está en el
+ *  catálogo. */
 export function ficha(juego, bggId) {
   if (!juego) {
     return el("div", { className: "ficha" }, el("div", { className: "sin-imagen" }),
@@ -76,7 +84,9 @@ export function ficha(juego, bggId) {
        juego.imagen_url ? el("img", { src: juego.imagen_url, alt: "", loading: "lazy" })
                         : el("div", { className: "sin-imagen" })),
     el("span", { className: "titulo" },   // nombre y año juntos, para que el año siga al nombre
-       el("a", { className: "nombre", href: enlace }, juego.nombre ?? `Juego ${juego.bgg_id}`),
+       el("a", { className: "nombre", href: enlace,
+                 title: juego.nombre_es ? `En BoardGameGeek se llama ${juego.nombre}` : null },
+          nombreJuego(juego)),
        anio(juego.anio)));
 }
 
@@ -146,7 +156,8 @@ function pintarPestanas() {
 
 function pintarLista() {
   const juegos = [...guardados.values()].filter((j) => j.lista === listaActiva)
-    .sort((a, b) => (a.juego?.nombre ?? "").localeCompare(b.juego?.nombre ?? "", "es"));
+    .sort((a, b) => (a.juego ? nombreJuego(a.juego) : "")
+                      .localeCompare(b.juego ? nombreJuego(b.juego) : "", "es"));
   $("lista-juegos").replaceChildren(...juegos.map((j) => el("li", {},
     ficha(j.juego, j.bgg_id),
     el("div", { className: "acciones" },
@@ -181,7 +192,7 @@ function pintarRecomendaciones() {
   lista.replaceChildren(...visibles.map((r) => el("li", {},
     ficha(r.juego),
     el("p", { className: "porque" },
-       r.porque ? `Porque tienes ${r.porque.nombre}` : "De los más populares en BGG"),
+       r.porque ? `Porque tienes ${nombreJuego(r.porque)}` : "De los más populares en BGG"),
     el("div", { className: "acciones" }, botonesListas(r.juego.bgg_id, null, "guardar")))));
 
   const tieneColeccion = idsEn("coleccion").length > 0;

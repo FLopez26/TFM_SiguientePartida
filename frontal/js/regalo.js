@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { nombreEtiqueta } from "./etiquetas_es.js";
 import { cargarEtiquetas, coincide } from "./explorar.js";
 import { TIENDAS } from "./ficha.js";
-import { ficha } from "./perfil.js";
+import { ficha, nombreJuego } from "./perfil.js";
 import * as rutas from "./rutas.js";
 import { $, avisar, avisarError, conBoton, el } from "./ui.js";
 
@@ -119,9 +119,9 @@ $("regalo-filtro-temas").addEventListener("keydown", (ev) => {
 // --------------------------------------------------------------------------- juegos que le gustan
 function pintarLeGustan() {
   $("regalo-le-gustan").replaceChildren(...[...leGustan.values()].map((juego) => el("li", {},
-    el("span", { className: "chip" }, juego.nombre,
+    el("span", { className: "chip" }, nombreJuego(juego),
       el("button", { type: "button", className: "quitar-chip", textContent: "×",
-                     "aria-label": `Quitar ${juego.nombre}`,
+                     "aria-label": `Quitar ${nombreJuego(juego)}`,
                      onclick: () => { leGustan.delete(juego.bgg_id); pintarLeGustan(); pintarSugerencias(); } })))));
 }
 
@@ -164,14 +164,15 @@ $("regalo-texto-juego").addEventListener("keydown", (ev) => {
 
 // --------------------------------------------------------------------------- buscar ideas
 function cajaRegalo(r) {
-  const q = encodeURIComponent(r.juego.nombre ?? "");
+  const nombre = nombreJuego(r.juego);   // en las tiendas, por el nombre con el que se vende aquí
+  const q = encodeURIComponent(nombre);
   return el("li", {}, ficha(r.juego),
     el("p", { className: "porque" },
-       r.porque ? `Porque le gusta ${r.porque.nombre}` : "De los más populares que encajan"),
+       r.porque ? `Porque le gusta ${nombreJuego(r.porque)}` : "De los más populares que encajan"),
     el("div", { className: "acciones" },
       el("span", { className: "nota-tiendas" }, "Buscar en"),
       TIENDAS.map((t) => el("a", { className: "boton", href: t.url.replace("{q}", q), target: "_blank",
-                                   rel: "noopener", title: `Buscar ${r.juego.nombre} en ${t.nombre}` },
+                                   rel: "noopener", title: `Buscar ${nombre} en ${t.nombre}` },
                             t.nombre))));
 }
 
@@ -195,10 +196,12 @@ async function buscarIdeas() {
     categorias.length ? lista(categorias.map((id) => CATEGORIAS[nombre(id)]?.[1]
                                                      ?? minuscula(nombreEtiqueta("categoria", nombre(id))))) : null,
     temasElegidos.size ? `con tema ${lista([...temasElegidos].map((id) => minuscula(nombreEtiqueta("tema", nombre(id)))))}` : null,
-    leGustan.size ? `parecidos a ${lista([...leGustan.values()].map((j) => j.nombre), "y")}` : null,
+    leGustan.size ? `parecidos a ${lista([...leGustan.values()].map(nombreJuego), "y")}` : null,
   ].filter(Boolean);
+  // Sin punto final si la frase ya acaba en "!" o "?" (¡Aventureros al Tren!)
+  const frase = `Has buscado juegos ${partes.join(", ")}`;
   $("regalo-resumen").textContent = partes.length
-    ? `Has buscado juegos ${partes.join(", ")}.`
+    ? frase + (/[!?]$/.test(frase) ? "" : ".")
     : "No has marcado nada, así que salen los más populares del catálogo.";
 
   const n = respuesta.candidatos;

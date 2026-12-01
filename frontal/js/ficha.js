@@ -1,11 +1,12 @@
 // Ficha de un juego (#/juego/13): portada, los datos de la caja, etiquetas, búsquedas en tiendas
 // y juegos parecidos según el modelo. Los datos salen de GET /juegos/{bgg_id}; los parecidos, de
-// POST /recomendaciones con ese único juego como colección.
+// POST /recomendaciones con ese único juego como colección. Si el juego se vende en España con
+// otro nombre, ese es el título y el de BoardGameGeek va debajo.
 
 import { api } from "./api.js";
 import { nombreEtiqueta } from "./etiquetas_es.js";
 import { cargarEtiquetas } from "./explorar.js";
-import { botonesGuardar, cajaRecomendacion, idsEn } from "./perfil.js";
+import { botonesGuardar, cajaRecomendacion, idsEn, nombreJuego } from "./perfil.js";
 import * as rutas from "./rutas.js";
 import { $, el } from "./ui.js";
 
@@ -109,27 +110,33 @@ function bloqueEtiquetas(f, todas) {
 }
 
 function bloqueTiendas(f) {
-  const q = encodeURIComponent(f.nombre ?? "");
+  // Por el nombre con el que se vende en España, si es otro: es como lo tienen las tiendas
+  const q = encodeURIComponent(nombreJuego(f));
   return el("div", { className: "bloque" },
     el("h2", {}, "Dónde encontrarlo"),
-    el("p", { className: "nota" }, "Son búsquedas por el nombre que tiene en BoardGameGeek: el " +
-       "precio y si hay existencias se ven en cada tienda. En España algunos juegos se venden " +
-       "con otro nombre."),
+    el("p", { className: "nota" }, f.nombre_es
+      ? "Son búsquedas por el nombre con el que se vende en España: el precio y si hay " +
+        "existencias se ven en cada tienda."
+      : "Son búsquedas por el nombre que tiene en BoardGameGeek: el precio y si hay existencias " +
+        "se ven en cada tienda. En España algunos juegos se venden con otro nombre."),
     el("ul", { className: "tiendas" }, TIENDAS.map((t) => el("li", {},
       el("a", { className: "boton", href: t.url.replace("{q}", q), target: "_blank", rel: "noopener" },
          `Buscar en ${t.nombre}`)))));
 }
 
 function pintar(f, todas) {
-  $("juego-nombre").textContent = f.nombre ?? `Juego ${f.bgg_id}`;
-  document.title = `${f.nombre ?? "Juego"} | Siguiente Partida`;
+  const nombre = nombreJuego(f);
+  $("juego-nombre").textContent = nombre;
+  document.title = `${nombre} | Siguiente Partida`;
   const recomendados = f.jugadores_recomendados.length
     ? `La comunidad de BoardGameGeek lo recomienda con ${listaNumeros(f.jugadores_recomendados)} ` +
       `${f.jugadores_recomendados.length === 1 && f.jugadores_recomendados[0] === 1 ? "jugador" : "jugadores"}.`
     : null;
   $("juego-contenido").replaceChildren(
+    f.nombre_es ? el("p", { className: "juego-original" }, `En BoardGameGeek se llama ${f.nombre}`)
+                : null,
     el("div", { className: "juego-cabecera" },
-      f.imagen_url ? el("img", { className: "juego-portada", src: f.imagen_url, alt: `Portada de ${f.nombre}` })
+      f.imagen_url ? el("img", { className: "juego-portada", src: f.imagen_url, alt: `Portada de ${nombre}` })
                    : el("div", { className: "juego-portada sin-imagen" }),
       el("div", { className: "juego-resumen" },
         f.anio ? el("p", { className: "juego-anio" },
@@ -142,7 +149,7 @@ function pintar(f, todas) {
     bloqueEtiquetas(f, todas),
     bloqueTiendas(f),
     el("div", { id: "juego-parecidos-bloque", className: "bloque", hidden: true },
-      el("h2", {}, `Si te gusta ${f.nombre}`),
+      el("h2", {}, `Si te gusta ${nombre}`),
       el("p", { className: "nota" }, "Los elige el modelo: son los juegos que más se repiten " +
                                      "entre las personas que también tienen este."),
       el("ol", { id: "juego-parecidos", className: "juegos cajas" })));
