@@ -132,7 +132,7 @@ function pintar(f, todas) {
     ? `La comunidad de BoardGameGeek lo recomienda con ${listaNumeros(f.jugadores_recomendados)} ` +
       `${f.jugadores_recomendados.length === 1 && f.jugadores_recomendados[0] === 1 ? "jugador" : "jugadores"}.`
     : null;
-  $("juego-contenido").replaceChildren(
+  $("juego-contenido").replaceChildren(...[
     f.nombre_es ? el("p", { className: "juego-original" }, `En BoardGameGeek se llama ${f.nombre}`)
                 : null,
     el("div", { className: "juego-cabecera" },
@@ -152,7 +152,8 @@ function pintar(f, todas) {
       el("h2", {}, `Si te gusta ${nombre}`),
       el("p", { className: "nota" }, "Los elige el modelo: son los juegos que más se repiten " +
                                      "entre las personas que también tienen este."),
-      el("ol", { id: "juego-parecidos", className: "juegos cajas" })));
+      el("ol", { id: "juego-parecidos", className: "juegos cajas" })),
+  ].filter(Boolean));
 }
 
 async function pintarParecidos(f, pedido) {
