@@ -15,16 +15,17 @@ ranking de 2026. Cada entrenamiento y cada medida quedan registrados en MLflow.
 | `ranking_2026.py` | Prueba aparte: ¿el modelo recomienda juegos que después subieron en el ranking de BGG? |
 
 El código genérico (partición, métricas y recomendadores) está en la librería
-`siguiente_partida` (`src/siguiente_partida/`), con sus pruebas en `tests/`. Las decisiones
-se explican con los datos reales en `notebooks/`:
+`siguiente_partida` ([`src/`](../src/)), con sus pruebas en [`tests/`](../tests/). Las
+decisiones se explican con los datos reales en [`notebooks/`](../notebooks/):
 
-- `00_como_funciona_item_knn.ipynb`: el item-kNN con un ejemplo hecho a mano y con los vecinos reales de CATAN.
+- `00_funcionamiento_item_knn.ipynb`: el item-kNN con un ejemplo hecho a mano y con los vecinos reales de CATAN.
 - `01_por_que_validacion.ipynb`: por qué se elige en validación y no en el test.
 - `02_eleccion_de_variantes.ipynb`: qué variante gana, el resultado en test y el acierto según cuántas notas tiene el usuario.
 
 ## Uso
 
-Con MySQL y MLflow arrancados (`docker compose up -d`), desde la raíz y en este orden:
+Con MySQL y MLflow arrancados (`docker compose up -d mysql mlflow`: MLflow guarda sus metadatos
+en MySQL), desde la raíz y en este orden:
 
 ```bash
 python -m ml.datos              # comprobar que Gold se lee y se parte bien
@@ -39,6 +40,10 @@ para producción), `--fase test` (repite solo el test con la última selección)
 `--origen mysql` (lee Gold de MySQL en vez de los CSV; mismos datos, más lento).
 
 Todo deja su registro en `logs/ml.log` y en la interfaz de MLflow, `http://localhost:5000`.
+
+Con la muestra sintética de `data/ejemplo/` (300 juegos y 2.000 usuarios inventados) todo
+tarda unos segundos, pero las cifras no son las reales: el log lo avisa y la etiqueta `datos`
+de MLflow lo indica. Las cifras de este README son las de los datos completos.
 
 ## Cómo se evalúa
 
@@ -73,6 +78,10 @@ reservada. Los usuarios sin ningún 7 en esa parte no se pueden puntuar.
 | Popularidad | número de notas, o número de notas ≥ 7; contadas solo con la parte de entrenamiento |
 | Por contenido | rasgos: etiquetas · + numéricos · + descripción; perfil del usuario binario o centrado; 100 vecinos |
 | Item-kNN | matriz binaria o de notas centradas; 10, 25, 50, 100, 200 o 400 vecinos |
+
+Si hay menos juegos que vecinos, `evaluar.py` quita las variantes que no caben y lo avisa en el
+log. Con los datos reales no quita ninguna; con la muestra sintética (300 juegos) quita las dos
+de 400 vecinos y quedan 18.
 
 **Número de vecinos.** La rejilla empezó en 25. Ganó el extremo, así que se amplió a 10 y
 volvió a ganar el extremo. Se decidió no bajar más (21/11/2026): entre 10 y 25 vecinos el
