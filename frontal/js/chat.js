@@ -3,6 +3,7 @@
 // últimos mensajes, que son los que lee Gemini.
 
 import { api } from "./api.js";
+import { nombreEtiqueta } from "./etiquetas_es.js";
 import { botonesGuardar, ficha } from "./perfil.js";
 import { $, el } from "./ui.js";
 
@@ -57,7 +58,7 @@ function textoEntendido(e) {
   if (duracion) partes.push(duracion);
   const peso = rango(f.peso_min, f.peso_max, "");
   if (peso) partes.push(`complejidad ${peso}`);
-  partes.push(...e.etiquetas.map((t) => t.nombre));
+  partes.push(...e.etiquetas.map((t) => nombreEtiqueta(t.tipo, t.nombre)));
   if (e.le_gustan.length) partes.push(`a partir de ${e.le_gustan.map((j) => j.nombre).join(", ")}`);
   if (e.no_le_gustan.length) partes.push(`sin ${e.no_le_gustan.map((j) => j.nombre).join(", ")}`);
   if (e.con_coleccion) partes.push("con tu colección");

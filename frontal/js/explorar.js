@@ -1,9 +1,10 @@
 // Explorar (#/explorar y #/explorar/123): las etiquetas del catálogo (mecánicas, temas,
 // categorías y subcategorías) y los juegos de la que se elija, ordenados para ti (con tu
 // colección) o por popularidad. Usa GET /etiquetas y las mismas recomendaciones que "Para mí"
-// con el filtro de esa etiqueta.
+// con el filtro de esa etiqueta. Las etiquetas se ven en español (etiquetas_es.js).
 
 import { api } from "./api.js";
+import { nombreEtiqueta } from "./etiquetas_es.js";
 import { cajaRecomendacion, idsEn } from "./perfil.js";
 import * as rutas from "./rutas.js";
 import { $, avisarError, conBoton, el } from "./ui.js";
@@ -41,6 +42,13 @@ export function cargarEtiquetas() {
 
 const numero = (n) => n.toLocaleString("es-ES");
 const normalizar = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+const nombre = (e) => nombreEtiqueta(e.tipo, e.nombre);
+
+/** El filtro busca en español y en el nombre original de BGG ("worker" también encuentra
+ *  "Colocación de trabajadores"). */
+export function coincide(etiqueta, filtro) {
+  return normalizar(nombre(etiqueta)).includes(filtro) || normalizar(etiqueta.nombre).includes(filtro);
+}
 
 // --------------------------------------------------------------------------- elegir etiqueta
 function pintarEtiquetas() {
@@ -50,12 +58,12 @@ function pintarEtiquetas() {
                    onclick: () => { tipoActivo = tipo; verTodas = false; pintarEtiquetas(); } })));
 
   const filtro = normalizar($("explorar-filtro").value);
-  const delTipo = lista.filter((e) => e.tipo === tipoActivo && normalizar(e.nombre).includes(filtro));
+  const delTipo = lista.filter((e) => e.tipo === tipoActivo && coincide(e, filtro));
   const mostradas = filtro || verTodas ? delTipo : delTipo.slice(0, VISIBLES);
   $("explorar-etiquetas").replaceChildren(...mostradas.map((e) => el("li", {},
     el("a", { className: "chip", href: rutas.enlace("explorar", e.id_etiqueta),
               title: `${numero(e.n_juegos)} juegos` },
-       e.nombre, el("span", { className: "cuenta" }, numero(e.n_juegos))))));
+       nombre(e), el("span", { className: "cuenta" }, numero(e.n_juegos))))));
   $("explorar-sin-etiquetas").hidden = mostradas.length > 0;
 
   const todas = $("explorar-todas");
@@ -76,7 +84,7 @@ async function pintarResultado() {
   const ordenActivo = hayColeccion ? orden ?? "para-ti" : "populares";
 
   $("explorar-tipo").textContent = TIPOS[etiqueta.tipo].singular;
-  $("explorar-nombre").textContent = etiqueta.nombre;
+  $("explorar-nombre").textContent = nombre(etiqueta);
   $("explorar-cuantos").textContent =
     `En el catálogo hay ${numero(etiqueta.n_juegos)} ${etiqueta.n_juegos === 1 ? "juego" : "juegos"} con esta etiqueta.`;
   // Sin colección, "para ti" daría lo mismo que "los más populares": no se ofrece
@@ -129,6 +137,6 @@ rutas.alEntrar("explorar", async ([id]) => {
     $("explorar-juegos").replaceChildren();
   }
   tipoActivo = etiqueta.tipo;   // al volver a "Elegir otra", se abre en su tipo
-  document.title = `${etiqueta.nombre} | Siguiente Partida`;
+  document.title = `${nombre(etiqueta)} | Siguiente Partida`;
   await pintarResultado();
 });

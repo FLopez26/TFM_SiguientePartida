@@ -3,7 +3,8 @@
 // como filtros y, si se conocen juegos que le gustan, como su colección (solo para esa petición).
 
 import { api } from "./api.js";
-import { cargarEtiquetas } from "./explorar.js";
+import { nombreEtiqueta } from "./etiquetas_es.js";
+import { cargarEtiquetas, coincide } from "./explorar.js";
 import { TIENDAS } from "./ficha.js";
 import { ficha } from "./perfil.js";
 import * as rutas from "./rutas.js";
@@ -37,7 +38,8 @@ const COMPLEJIDADES = [   // peso de BGG, de 1 a 5
   { texto: "Un punto intermedio", filtros: { peso_min: 2, peso_max: 3 }, resumen: "de complejidad media" },
   { texto: "Densos, para pensar mucho", filtros: { peso_min: 3 }, resumen: "densos" },
 ];
-// Las categorías de BGG son pocas y se traducen; si llegara otra, se vería en inglés
+// Las categorías de BGG, con el texto de esta pregunta y el del resumen; si llegara otra, se
+// usaría el nombre de etiquetas_es.js
 const CATEGORIAS = {
   Family: ["Familiares", "familiares"],
   Party: ["De fiesta", "de fiesta"],
@@ -62,6 +64,7 @@ function lista(textos, y = "o") {
   return textos.length < 2 ? textos.join("") : `${textos.slice(0, -1).join(", ")} ${y} ${textos.at(-1)}`;
 }
 const normalizar = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+const minuscula = (texto) => texto.charAt(0).toLowerCase() + texto.slice(1);   // en mitad de una frase
 
 // --------------------------------------------------------------------------- preguntas
 /** Un grupo de respuestas de las que se elige una; la primera ("Da igual") viene marcada. */
@@ -78,7 +81,7 @@ function elegida(nombre, respuestas) {
 function pintarTemas() {
   const filtro = normalizar($("regalo-filtro-temas").value);
   // Los elegidos se ven siempre, aunque el filtro no los incluya
-  const visibles = filtro ? temas.filter((t) => normalizar(t.nombre).includes(filtro))
+  const visibles = filtro ? temas.filter((t) => coincide(t, filtro))
                           : temas.slice(0, TEMAS_VISIBLES);
   const mostrados = [...temas.filter((t) => temasElegidos.has(t.id_etiqueta) && !visibles.includes(t)),
                      ...visibles];
@@ -88,7 +91,7 @@ function pintarTemas() {
                     if (ev.target.checked) temasElegidos.add(t.id_etiqueta);
                     else temasElegidos.delete(t.id_etiqueta);
                   } }),
-    el("span", {}, t.nombre))));
+    el("span", {}, nombreEtiqueta("tema", t.nombre)))));
   $("regalo-sin-temas").hidden = mostrados.length > 0;
 }
 
@@ -102,7 +105,7 @@ async function preparar() {
   $("regalo-categorias").replaceChildren(...todas.filter((e) => e.tipo === "categoria").map((e) =>
     el("label", { className: "respuesta" },
       el("input", { type: "checkbox", name: "categoria", value: String(e.id_etiqueta) }),
-      el("span", {}, CATEGORIAS[e.nombre]?.[0] ?? e.nombre))));
+      el("span", {}, CATEGORIAS[e.nombre]?.[0] ?? nombreEtiqueta("categoria", e.nombre)))));
   temas = todas.filter((e) => e.tipo === "tema");
   pintarTemas();
   preparada = true;
@@ -189,8 +192,9 @@ async function buscarIdeas() {
   const nombre = (id) => etiquetas.get(id)?.nombre ?? String(id);
   const partes = [
     ...respuestas.map((r) => r.resumen),
-    categorias.length ? lista(categorias.map((id) => CATEGORIAS[nombre(id)]?.[1] ?? nombre(id))) : null,
-    temasElegidos.size ? `con tema ${lista([...temasElegidos].map(nombre))}` : null,
+    categorias.length ? lista(categorias.map((id) => CATEGORIAS[nombre(id)]?.[1]
+                                                     ?? minuscula(nombreEtiqueta("categoria", nombre(id))))) : null,
+    temasElegidos.size ? `con tema ${lista([...temasElegidos].map((id) => minuscula(nombreEtiqueta("tema", nombre(id)))))}` : null,
     leGustan.size ? `parecidos a ${lista([...leGustan.values()].map((j) => j.nombre), "y")}` : null,
   ].filter(Boolean);
   $("regalo-resumen").textContent = partes.length

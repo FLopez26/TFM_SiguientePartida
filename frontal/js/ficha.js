@@ -3,6 +3,7 @@
 // POST /recomendaciones con ese único juego como colección.
 
 import { api } from "./api.js";
+import { nombreEtiqueta } from "./etiquetas_es.js";
 import { cargarEtiquetas } from "./explorar.js";
 import { botonesGuardar, cajaRecomendacion, idsEn } from "./perfil.js";
 import * as rutas from "./rutas.js";
@@ -92,16 +93,18 @@ function bloqueEtiquetas(f, todas) {
   const grupos = TIPOS.filter(([tipo]) => f.etiquetas[tipo].length).map(([tipo, titulo]) =>
     el("div", { className: "grupo-etiquetas" },
       el("h3", {}, titulo),
-      el("ul", { className: "chips" }, f.etiquetas[tipo].map((nombre) => {
-        const id = ids.get(`${tipo}|${nombre}`);
-        return el("li", {}, id ? el("a", { className: "chip", href: rutas.enlace("explorar", id) }, nombre)
-                               : el("span", { className: "chip" }, nombre));
-      }))));
+      el("ul", { className: "chips" }, f.etiquetas[tipo]
+        .map((nombre) => [nombre, nombreEtiqueta(tipo, nombre)])
+        .sort(([, a], [, b]) => a.localeCompare(b, "es"))   // por orden alfabético en español
+        .map(([nombre, texto]) => {
+          const id = ids.get(`${tipo}|${nombre}`);
+          return el("li", {}, id ? el("a", { className: "chip", href: rutas.enlace("explorar", id) }, texto)
+                                 : el("span", { className: "chip" }, texto));
+        }))));
   if (!grupos.length) return null;
   return el("div", { className: "bloque" },
     el("h2", {}, "Cómo es"),
-    el("p", { className: "nota" }, "Las etiquetas vienen de BoardGameGeek y están en inglés. " +
-                                   "Pulsa una para ver más juegos que la tienen."),
+    el("p", { className: "nota" }, "Pulsa una etiqueta para ver más juegos que la tienen."),
     grupos);
 }
 
