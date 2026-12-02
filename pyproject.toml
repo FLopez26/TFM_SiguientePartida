@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "siguiente-partida"
-version = "0.1.0"
+version = "0.1.1"
 description = "Utilidades genéricas del recomendador de juegos de mesa Siguiente Partida"
+readme = "src/README.md"
 license = "MIT"
 license-files = ["src/siguiente_partida/LICENSE"]
 authors = [{ name = "FLopez26" }]

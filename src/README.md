@@ -213,13 +213,14 @@ recomendadores) y la API (el modelo de producción).
 - **Empaquetado:** `pyproject.toml` (setuptools 77 o superior). `MANIFEST.in` deja fuera del
   paquete los tests y el README de la raíz.
 - **Publicar una versión:** cada versión se sube una sola vez. Los pasos, con la comprobación
-  de que el paquete solo lleva la librería y su licencia, están en
+  de que el paquete solo lleva la librería, su licencia y esta descripción, están en
   [`scripts/`](https://github.com/FLopez26/TFM_SiguientePartida/tree/main/scripts).
 
 ## Versiones
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 0.1.1 | 02/12/2026 | Esta descripción en PyPI. `__version__` ya coincide con la versión publicada (en la 0.1.0 decía 0.0.1). El código no cambia |
 | 0.1.0 | 21/11/2026 | Primera versión: recomendadores, métricas, partición, seudonimización y logging |
 
 ## Licencia

@@ -1,4 +1,4 @@
-"""Comprueba, antes de subir a PyPI, que el paquete solo lleva la librería y su licencia.
+"""Comprueba, antes de subir a PyPI, que el paquete solo lleva la librería, su licencia y su README.
 
 Lee la versión de pyproject.toml y revisa los dos ficheros de dist/: el sdist (.tar.gz) y el
 wheel (.whl). Si aparece cualquier otra cosa (.env, datos, tests, ml/, pipeline/...), la lista
@@ -24,6 +24,7 @@ def es_de_la_libreria(ruta: str) -> bool:
 
 def no_esperados_sdist(nombres: list[str], base: str) -> list[str]:
     sueltos = {"", "MANIFEST.in", "PKG-INFO", "pyproject.toml", "setup.cfg", "src",
+               "src/README.md",   # la descripción larga de PyPI (readme en pyproject.toml)
                f"src/{PAQUETE}", f"src/{PAQUETE}.egg-info"}
     raros = []
     for n in nombres:
@@ -64,7 +65,7 @@ def main() -> int:
         print("\n".join(f"  {n}" for n in raros))
         return 1
     print(f"OK: el sdist ({len(en_sdist)} entradas) y el wheel ({len(en_wheel)}) solo llevan la "
-          "librería y su licencia")
+          "librería, su licencia y su README")
     return 0
 
 

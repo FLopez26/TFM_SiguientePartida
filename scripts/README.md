@@ -7,7 +7,7 @@ parte del pipeline ni de la aplicación.
 |---|---|---|
 | `descargar_bronze.py` | Descarga los datos completos en `data/bronze/` | Solo para trabajar con los datos reales, una vez |
 | `crear_ejemplo.py` | Crea la muestra sintética de `data/ejemplo/` a partir de Bronze | Solo para regenerar la muestra |
-| `comprobar_paquete.py` | Revisa que el paquete de PyPI solo lleva la librería y su licencia | Antes de subir cada versión |
+| `comprobar_paquete.py` | Revisa que el paquete de PyPI solo lleva la librería, su licencia y su descripción | Antes de subir cada versión |
 
 ## `descargar_bronze.py`
 
@@ -71,9 +71,10 @@ python scripts/comprobar_paquete.py
 ```
 
 Lee la versión de `pyproject.toml` y abre los dos ficheros de `dist/`: el sdist (`.tar.gz`) y el
-wheel (`.whl`). Si encuentra algo que no sea el código de `src/siguiente_partida/`, su licencia
-o los metadatos del paquete (un `.env`, datos, tests, código de `ml/` o `pipeline/`...), lo
-lista y termina con error. Escribe por pantalla, sin fichero de registro.
+wheel (`.whl`). Si encuentra algo que no sea el código de `src/siguiente_partida/`, su licencia,
+la descripción de PyPI (`src/README.md`) o los metadatos del paquete (un `.env`, datos, tests,
+código de `ml/` o `pipeline/`...), lo lista y termina con error. Escribe por pantalla, sin
+fichero de registro.
 
 Es uno de los pasos antes de subir una versión a PyPI. Como cada versión se sube una sola vez,
 un fallo después de subir obliga a publicar otra. Los pasos, en orden:

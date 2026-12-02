@@ -249,7 +249,7 @@ docker compose down -v   # borrarlo todo, también Gold, las cuentas y los model
 | `/salud` responde 503 y dice que falta el modelo | Ejecuta el paso 5 y después `docker compose restart api` |
 | La web avisa de que el inicio de sesión no está configurado | Faltan las variables de Firebase en `.env`; después, `docker compose up -d` |
 | La API local (`python -m api.main`) no arranca porque el puerto está ocupado | Está en marcha la de Docker: para una de las dos o cambia `API_PORT` |
-| Al cargar el modelo, MLflow avisa de que pide `siguiente-partida==0.0.1` | Es conocido y no afecta: el número de versión interno de la librería no coincide con el de PyPI |
+| Al cargar el modelo, MLflow avisa de que pide `siguiente-partida==0.0.1` | Es conocido y no afecta: el modelo se registró con la 0.1.0 de la librería, que por dentro decía 0.0.1 (corregido en la 0.1.1) |
 | Has cambiado `MYSQL_PASSWORD` y MySQL no la acepta | Las contraseñas solo se leen al crear el volumen. `docker compose down -v` lo recrea, pero borra todo |
 
 ## Datos y privacidad
